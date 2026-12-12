@@ -316,6 +316,7 @@ html, body { background: var(--bg, #f6f7f9); }
 
 /* phone layout: app-style. Short header, stat strip, stories first, compact cards, bottom tab bar. */
 .nd .tabbar { display: none; }
+.nd #syncRefresh[hidden], .nd #liRefresh[hidden] { display: none; }
 .nd .sync-last { display: none; margin-top: 8px; font-size: 12px; line-height: 1.4; color: var(--muted); }
 @media (max-width: 760px) {
   .nd.app { padding-block: 10px calc(76px + env(safe-area-inset-bottom, 0px)); padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
@@ -388,7 +389,7 @@ html, body { background: var(--bg, #f6f7f9); }
           <span class="upd" id="upd" title="Stories this news update brought, and stories on the dashboard"><b class="upd-new" id="updNew">+0</b> new <span class="upd-sep">·</span> <b id="updTotal">0</b> stories</span>
         </div>
       </div>
-      <div class="sync-last" id="syncLast" role="status" aria-live="off"></div>
+      <div class="sync-last" id="syncLast" role="status" aria-live="polite"><span id="syncLastText"></span> <button type="button" class="chip" id="syncRefresh" hidden>↻ Refresh now</button></div>
     </header>
 
     <div class="kpis">
@@ -1265,7 +1266,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeKeywo
 /* "last sync" line: when the news was last rebuilt, in UAE time */
 let feedStamp = '';
 function drawLast() {
-  const box = document.getElementById('syncLast');
+  const box = document.getElementById('syncLastText');
   if (!box || !feedStamp) return;
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const hh = Number(feedStamp.slice(11, 13));
@@ -1676,6 +1677,7 @@ dash.onData(() => {
     <p>Put the Client ID and Primary Client Secret in the Worker’s settings on Cloudflare. Never type the secret into this app.</p>
     <div class="li-row">
       <button type="button" class="btn" id="liConnect">Connect LinkedIn</button>
+      <button type="button" class="chip" id="liRefresh" hidden>↻ Refresh news now</button>
       <button type="button" class="chip" id="liDisconnect">Disconnect</button>
       <button type="button" class="chip" id="liClose">Close</button>
     </div>
@@ -1699,6 +1701,8 @@ dash.onData(() => {
     el('liConnect').textContent = s ? 'Reconnect' : 'Connect LinkedIn';
     el('liDisconnect').hidden = !s;
     el('lpNow').hidden = !s;
+    el('syncRefresh').hidden = !s || !server();
+    el('liRefresh').hidden = !s || !server();
   }
   const show = () => { draw(); el('liBack').hidden = false; el('liClose').focus(); };
   const hide = () => { el('liBack').hidden = true; message = ''; };
@@ -1732,6 +1736,30 @@ dash.onData(() => {
       show();
     }
   }
+
+  // Refresh now: asks the Worker to start the news and trends updates on GitHub
+  let refreshing = false;
+  async function refreshNow() {
+    const s = session();
+    if (refreshing || !s || !server()) return;
+    refreshing = true;
+    const text = el('syncLastText'), buttons = [el('syncRefresh'), el('liRefresh')];
+    const say = (t) => { text.textContent = t; message = t; if (!el('liBack').hidden) draw(); };
+    buttons.forEach(b => { b.disabled = true; });
+    say('Starting the update…');
+    try {
+      const res = await fetch(server() + '/refresh', { method: 'POST', headers: { Authorization: 'Bearer ' + s.token } });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) { if (res.status === 401) set(SESSION, ''); throw new Error(out.error || 'The server did not answer properly.'); }
+      say('Update started. New stories appear in about 3 minutes.');
+      [150000, 240000].forEach(ms => setTimeout(() => { try { dash.refresh('today_news'); dash.refresh('trends'); } catch (e) {} }, ms));
+    } catch (e) {
+      say('Could not start the update: ' + e.message);
+    }
+    setTimeout(() => { message = ''; drawLast(); if (!el('liBack').hidden) draw(); buttons.forEach(b => { b.disabled = false; }); refreshing = false; }, 12000);
+  }
+  el('syncRefresh').addEventListener('click', refreshNow);
+  el('liRefresh').addEventListener('click', refreshNow);
 
   el('lpNow').addEventListener('click', async () => {
     const s = session(), row = previewRow, text = lpFull.trim(), button = el('lpNow');

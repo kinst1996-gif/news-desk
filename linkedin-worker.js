@@ -103,9 +103,19 @@ async function startWorkflow(env, file) {
     headers: { Authorization: 'Bearer ' + env.GH_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'news-desk-timer', 'Content-Type': 'application/json' },
     body: JSON.stringify({ ref: 'main' }),
   });
-  if (!res.ok) throw new Error(`GitHub did not start ${file} (${res.status}): ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) {
+    const err = new Error(`GitHub did not start ${file} (${res.status}): ${(await res.text()).slice(0, 200)}`);
+    err.status = res.status;
+    throw err;
+  }
   console.log('started ' + file);
 }
+
+/* What a GitHub refusal usually means, in plain words (shown in the app). */
+const hint = (status) => status === 401 ? 'The GitHub token is wrong or has expired. Make a new one and replace GH_TOKEN.'
+  : status === 403 || status === 404 ? 'The GitHub token cannot start workflows. It must be for the news-desk repository only, with Actions set to Read and write.'
+  : status === 422 ? 'GitHub says the workflow cannot be started this way.'
+  : 'GitHub did not accept the request.';
 
 export default {
   // Runs every 15 minutes: trends each time, news once an hour (at quarter past).
@@ -169,6 +179,22 @@ export default {
         catch (e) { out = { status: 502, body: { error: 'Could not reach LinkedIn. Check your profile before trying again.' } }; }
       }
       return Response.json(out.body, { status: out.status, headers: cors });
+    }
+
+    // "Refresh now" button in the app: the owner starts the news and trends updates by hand.
+    if (url.pathname === '/refresh') {
+      const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Authorization', 'Access-Control-Allow-Methods': 'POST', Vary: 'Origin' };
+      if (request.headers.get('Origin') !== origin) return page('Not allowed.', 403);
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+      if (request.method !== 'POST') return page('Not allowed.', 405);
+      const session = await open(env, (request.headers.get('Authorization') || '').replace(/^Bearer /, ''), 'session');
+      if (!session || !isOwner(env, session.sub)) return Response.json({ error: 'Connect LinkedIn first (it signs you in as the owner).' }, { status: 401, headers: cors });
+      if (!env.GH_TOKEN) return Response.json({ error: 'The GH_TOKEN secret is not set in the Worker.' }, { status: 500, headers: cors });
+      const files = ['trends.yml', 'news.yml'];
+      const results = await Promise.allSettled(files.map(f => startWorkflow(env, f)));
+      const bad = results.find(r => r.status === 'rejected');
+      if (bad) return Response.json({ error: hint(bad.reason.status) + ' (GitHub said ' + (bad.reason.status || 'no answer') + ')' }, { status: 502, headers: cors });
+      return Response.json({ started: files }, { headers: cors });
     }
 
     return page('News Desk LinkedIn service is running. Timer token: ' + (env.GH_TOKEN ? 'added.' : 'not added yet.'), 200);

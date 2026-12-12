@@ -213,6 +213,14 @@ html, body { background: var(--bg, #f6f7f9); }
 .nd .ed-fmt button { font: 13px var(--sans); min-width: 30px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
 .nd .ed-fmt button:hover { border-color: var(--line-hi); }
 .nd .ed-fmt-note { font-size: 11.5px; color: var(--dim); }
+.nd .pic-box { border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 8px; }
+.nd .pic-box summary { cursor: pointer; font-weight: 600; font-size: 13px; padding: 4px 0; }
+.nd .pic-box .ed-row { flex-wrap: wrap; }
+.nd .pic-box textarea { width: 100%; box-sizing: border-box; font: inherit; color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 12px; line-height: 1.45; margin: 6px 0; }
+.nd .pic-sizes { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.nd .pic-box a.chip { text-decoration: none; }
+.nd #picRemove[hidden], .nd #lpImg[hidden] { display: none; }
+.nd .pic-box label.chip { cursor: pointer; }
 .nd .lp-note { color: #e8eaee; font-size: 12px; line-height: 1.45; }
 .nd .ed { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
 .nd .ed-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -594,6 +602,29 @@ document.querySelectorAll('.nd .tabbar button[data-go]').forEach(b => b.addEvent
       </div>
     </div>
     <div class="ed">
+      <details class="pic-box" id="picBox">
+        <summary id="picSummary">Make a picture with AI</summary>
+        <div class="ed-row">
+          <span class="ed-lab">Size</span>
+          <span class="pic-sizes" id="picSizes" role="group" aria-label="Picture size">
+            <button type="button" class="chip" data-shape="wide" aria-pressed="true">Landscape 1200×627</button>
+            <button type="button" class="chip" data-shape="square" aria-pressed="false">Square 1200×1200</button>
+            <button type="button" class="chip" data-shape="tall" aria-pressed="false">Portrait 1080×1350</button>
+          </span>
+        </div>
+        <textarea id="picPrompt" rows="6" aria-label="Image prompt" spellcheck="false"></textarea>
+        <div class="ed-row">
+          <button type="button" class="chip" id="picCopy">Copy prompt</button>
+          <a class="chip" data-ai href="https://www.meta.ai/" target="_blank" rel="noopener noreferrer">Meta AI ↗</a>
+          <a class="chip" data-ai href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT ↗</a>
+          <a class="chip" data-ai href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini ↗</a>
+        </div>
+        <div class="ed-row">
+          <label class="chip pic-use">＋ Use my picture<input id="picFile" type="file" accept="image/*" hidden></label>
+          <button type="button" class="chip" id="picRemove" hidden>Remove my picture</button>
+        </div>
+        <div class="ed-fmt-note" id="picNote" role="status">Copy the prompt, make the picture in one of these apps, save it, then tap “Use my picture”. It is cropped from the centre to the size above. An AI picture is an illustration, not a photo of the real product.</div>
+      </details>
       <div class="ed-row">
         <span class="ed-lab">Post style</span>
         <span class="ed-styles" id="edStyles" role="group" aria-label="Post style"></span>
@@ -1074,28 +1105,116 @@ document.querySelectorAll('.ed-fmt button').forEach(b => b.addEventListener('cli
   ta.setRangeText(out, a, z, 'select'); ta.focus(); syncEditor(false);
 }));
 
-function openPreview(r) {
-  lpExpanded = false;
-  setupEditor(r);
-  const media = $('#lpMedia');
+/* picture for the post: an AI prompt for stories without a real photo, and your own picture cropped to LinkedIn's sizes */
+const SHAPES = {
+  wide: { w: 1200, h: 627, say: 'landscape, aspect ratio 1.91:1 (1200×627 pixels)' },
+  square: { w: 1200, h: 1200, say: 'square, aspect ratio 1:1 (1200×1200 pixels)' },
+  tall: { w: 1080, h: 1350, say: 'portrait, aspect ratio 4:5 (1080×1350 pixels)' },
+};
+const SCENE = {
+  Instrumentation: 'industrial process instruments such as transmitters, analysers or sensors installed on pipework in a working plant',
+  'Smart Sensors': 'a modern smart sensor in close-up on industrial equipment',
+  IoT: 'connected industrial devices and sensors in a modern facility',
+  Robotics: 'a robot or automated system doing its task in a realistic setting',
+  AI: 'engineers working with intelligent software, screens and hardware in a modern workplace',
+  'UAE AI': 'technology at work in a modern United Arab Emirates setting',
+  UAE: 'a modern United Arab Emirates setting related to the story',
+};
+const ownPics = new Map();            // your pictures, by story link, kept while the app is open
+let picShape = 'wide';
+function imagePrompt(r) {
+  const title = String(r.title || '').replace(/\s+[-|–]\s+[^-|–]{2,40}$/, '').trim();
+  const summary = String(r.summary || '').replace(/\s+/g, ' ').trim().slice(0, 280);
+  const lines = ['Create one photorealistic editorial image for a LinkedIn post about this news.', 'Headline: ' + title];
+  if (summary && !summary.startsWith(title.slice(0, 40))) lines.push('Background: ' + summary);
+  lines.push('Show: the subject of the headline, for example ' + (SCENE[r.topic] || 'a realistic scene from the industry concerned') + '.',
+    'Format: ' + SHAPES[picShape].say + '. Keep the main subject in the centre with space around it so the edges can be cropped.',
+    'Style: realistic photo, natural light, sharp detail, professional engineering magazine look.',
+    'Do not include any text, letters, numbers, logos, brand names, watermarks or recognisable real people.');
+  return lines.join('\n');
+}
+const pictureFor = (r) => ownPics.has(r.link) ? ownPics.get(r.link).url : (r.img && !/^data:/.test(r.img) ? r.img : '');
+function showMedia(r) {
+  const media = $('#lpMedia'), own = ownPics.get(r.link), src = own ? own.url : r.img;
   media.textContent = '';
-  let host = '';
-  try { host = new URL(r.link).hostname.replace(/^www\./, ''); } catch (e) {}
-  if (r.img) {
-    const im = document.createElement('img'); im.className = 'lp-img'; im.src = r.img; im.alt = '';
+  if (src) {
+    const im = document.createElement('img'); im.className = 'lp-img'; im.src = src; im.alt = '';
     media.appendChild(im);
   } else {
+    let host = '';
+    try { host = new URL(r.link).hostname.replace(/^www\./, ''); } catch (e) {}
     const card = document.createElement('div'); card.className = 'lp-link';
     const h = document.createElement('div'); h.className = 'h'; h.textContent = r.title;
     const d = document.createElement('div'); d.className = 'd'; d.textContent = host;
     card.append(h, d); media.appendChild(card);
   }
+  const link = $('#lpImg'), file = pictureFor(r);
+  link.hidden = !file;
+  if (file) { link.href = file; link.setAttribute('download', (r.title || 'news').replace(/[^A-Za-z0-9]+/g, '-').slice(0, 60) + '.jpg'); }
+  $('#picRemove').hidden = !own;
+}
+function cropPicture(img, shape) {
+  const { w, h } = SHAPES[shape], c = document.createElement('canvas'); c.width = w; c.height = h;
+  const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), sw = w / k, sh = h / k, ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, w, h);
+  return new Promise((done, fail) => c.toBlob(b => b ? done(b) : fail(new Error('crop')), 'image/jpeg', .9));
+}
+async function applyPicture(r, img) {
+  const url = URL.createObjectURL(await cropPicture(img, picShape)), old = ownPics.get(r.link);
+  if (old) URL.revokeObjectURL(old.url);
+  ownPics.set(r.link, { url, img, shape: picShape });
+  if (previewRow && previewRow.link === r.link) showMedia(r);
+}
+function setupPicture(r) {
+  const card = r.image !== 'Article' || !r.img;
+  $('#picBox').open = card;
+  $('#picSummary').textContent = card ? 'No photo for this story: make one with AI' : 'Use a different picture';
+  if (ownPics.has(r.link)) picShape = ownPics.get(r.link).shape;
+  document.querySelectorAll('#picSizes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.shape === picShape)));
+  $('#picPrompt').value = imagePrompt(r);
+  $('#picCopy').textContent = 'Copy prompt';
+}
+function copyPrompt() {
+  const box = $('#picPrompt'), done = () => { $('#picCopy').textContent = 'Prompt copied'; };
+  const fallback = () => { box.focus(); box.select(); $('#picCopy').textContent = 'Text selected, copy it'; };
+  try { navigator.clipboard.writeText(box.value).then(done, fallback); } catch (e) { fallback(); }
+}
+$('#picCopy').addEventListener('click', copyPrompt);
+document.querySelectorAll('#picBox a[data-ai]').forEach(a => a.addEventListener('click', copyPrompt));
+document.querySelectorAll('#picSizes button').forEach(b => b.addEventListener('click', () => {
+  picShape = b.dataset.shape;
+  document.querySelectorAll('#picSizes button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  if (!previewRow) return;
+  $('#picPrompt').value = imagePrompt(previewRow);
+  $('#picCopy').textContent = 'Copy prompt';
+  const own = ownPics.get(previewRow.link);
+  if (own) applyPicture(previewRow, own.img).catch(() => {});
+}));
+$('#picFile').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0], r = previewRow;
+  e.target.value = '';
+  if (!f || !r) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  const bad = () => { $('#lpNote').textContent = 'That file could not be read as a picture.'; };
+  img.onload = () => { applyPicture(r, img).then(() => URL.revokeObjectURL(url), bad); };
+  img.onerror = bad;
+  img.src = url;
+});
+$('#picRemove').addEventListener('click', () => {
+  const r = previewRow, own = r && ownPics.get(r.link);
+  if (!own) return;
+  URL.revokeObjectURL(own.url); ownPics.delete(r.link); showMedia(r);
+});
+
+function openPreview(r) {
+  lpExpanded = false;
+  setupEditor(r);
+  setupPicture(r);
+  showMedia(r);
   $('#lpNote').textContent = (r.trending ? 'Trending on Google right now: ' + r.trending + '. ' : '')
     + 'Hashtags come from the story\u2019s companies and subjects. Edit the text, tap Post on LinkedIn (the text is copied and LinkedIn opens with it filled in; paste it if the box is empty), add the downloaded image, then tap Mark as posted.';
   previewRow = r;
-  const img = $('#lpImg');
-  if (r.img && !/^data:/.test(r.img)) { img.hidden = false; img.href = r.img; img.setAttribute('download', (r.title || 'news').replace(/[^A-Za-z0-9]+/g, '-').slice(0, 60) + '.jpg'); }
-  else img.hidden = true;
   markState();
   $('#lpLink').textContent = 'Copy link for 1st comment';
   $('#lpOpen').href = r.link;
@@ -1767,7 +1886,7 @@ dash.onData(() => {
     if (!s || !server()) { draw(); show(); return; }
     if (!row || !text) return;
     const done = readPosted().some(x => x.link === row.link);
-    const picture = row.img && !/^data:/.test(row.img) ? row.img : '';
+    const picture = pictureFor(row);
     if (!confirm((done ? 'This story is already marked as posted. ' : '') + 'Publish this post publicly on LinkedIn as ' + s.name + (picture ? ', with its picture' : ', without a picture') + '?')) return;
     button.disabled = true; button.textContent = 'Posting…';
     const note = (t) => { el('lpNote').textContent = t; el('lpNote').scrollIntoView({ block: 'nearest' }); };

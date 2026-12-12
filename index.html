@@ -5,15 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>News Desk</title>
 <meta name="description" content="Live instrumentation, AI, robotics and UAE news, ready to post on LinkedIn.">
-<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FAF9F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#262624" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@500;600&display=swap">
+<script>try { const t = localStorage.getItem('newsdesk.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <style>
   :root { --font-anthropic-sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; --font-anthropic-serif: Georgia, serif; --cds-ease-out: cubic-bezier(.2,.8,.2,1); --cds-dur-slow: .4s; color-scheme: light dark; }
-  html, body { margin: 0; background: #f6f7f9; min-height: 100%; }
-  @media (prefers-color-scheme: dark) { html, body { background: #0f1115; } }
+  html, body { margin: 0; background: #FAF9F5; min-height: 100%; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]), :root:not([data-theme=light]) body { background: #262624; } }
   #dash-root { min-height: 100vh; }
   .dash-skeleton:empty { min-height: 120px; border-radius: 10px; background: linear-gradient(90deg, rgba(127,127,127,.08), rgba(127,127,127,.16), rgba(127,127,127,.08)); background-size: 200% 100%; animation: sk 1.4s linear infinite; }
   @keyframes sk { from { background-position: 100% 0; } to { background-position: -100% 0; } }
@@ -24,21 +27,16 @@
 <body>
 <div id="dash-root">
 <style>
-/* Minimal: plain surfaces, one accent per topic, system fonts, almost no effects. Light by default, dark when the device is dark. */
+/* Warm, calm theme: flat surfaces, thin borders, one accent. Follows the device unless the light/dark button is used. */
 #dash-root { --dash-gutter: 0; }
-.nd {
-  --bg: #f6f7f9; --panel: #ffffff; --panel-2: #f1f3f6; --line: #e3e6eb; --line-hi: #c9ced6;
-  --fg: #16191e; --muted: #5d646e; --dim: #8b919a;
-  --cyan: #0284c7; --violet: #7c3aed; --green: #059669; --amber: #d97706; --magenta: #db2777; --red: #dc2626;
+:root { --bg:#FAF9F5; --side:#F0EEE6; --panel:#FFFFFF; --panel-2:#F0EEE6; --line:#E5E2D9; --line-hi:#C9C5BA; --fg:#1F1E1D; --muted:#6B6963; --dim:#85827A; --cyan:#B05730; --hover:#9A4A28; --on:#FFFFFF; --tint:#F6E7E0; --green:#3F7A4E; --red:#B3392F; --violet:#8A6A8F; --amber:#94701F; --magenta:#A15468; color-scheme:light;
   --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --r: 10px; --ease: cubic-bezier(.2, .8, .2, 1);
-  color-scheme: light; color: var(--fg); font-family: var(--sans);
-}
-@media (prefers-color-scheme: dark) {
-  .nd { --bg: #0f1115; --panel: #16191f; --panel-2: #1c2027; --line: #262b33; --line-hi: #3a414c; --fg: #e8eaee; --muted: #a2a9b4; --dim: #6f7783;
-    --cyan: #38bdf8; --violet: #a78bfa; --green: #34d399; --amber: #fbbf24; --magenta: #f472b6; --red: #f87171; color-scheme: dark; }
-}
+  --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: "Source Serif 4", Georgia, serif;
+  --r: 12px; --ease: cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg:#262624; --side:#1F1E1D; --panel:#30302E; --panel-2:#1F1E1D; --line:#43423E; --line-hi:#5C5A54; --fg:#F5F4EF; --muted:#B0AEA5; --dim:#8F8D85; --cyan:#D97757; --hover:#E38A6D; --on:#1F1E1D; --tint:#43302A; --green:#7FB98C; --red:#E5867D; --violet:#B69CC0; --amber:#D0AE66; --magenta:#D590A2; color-scheme:dark; } }
+:root[data-theme=dark] { --bg:#262624; --side:#1F1E1D; --panel:#30302E; --panel-2:#1F1E1D; --line:#43423E; --line-hi:#5C5A54; --fg:#F5F4EF; --muted:#B0AEA5; --dim:#8F8D85; --cyan:#D97757; --hover:#E38A6D; --on:#1F1E1D; --tint:#43302A; --green:#7FB98C; --red:#E5867D; --violet:#B69CC0; --amber:#D0AE66; --magenta:#D590A2; color-scheme:dark; }
+.nd { color: var(--fg); font-family: var(--sans); line-height: 1.55; }
 html, body { background: var(--bg, #f6f7f9); }
 .nd.app { background: var(--bg); min-height: 100%; padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .nd .wrap { max-width: 1120px; margin-inline: auto; display: grid; gap: 16px; }
@@ -396,6 +394,34 @@ html, body { background: var(--bg, #f6f7f9); }
   .nd .tabbar button { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; font: 600 11px var(--sans); color: var(--muted); background: none; border: 0; cursor: pointer; }
   .nd .tabbar span { font-size: 18px; line-height: 1; }
 }
+/* theme overrides: one accent for actions and the active state, serif headings, thin borders, no shadows */
+.nd h1, .nd h2, .nd h3 { font-family: var(--serif); font-weight: 500; letter-spacing: 0; }
+.nd h2 { font-size: 20px; }
+.nd * { --c: var(--cyan) !important; }
+.nd .btn { color: var(--on); border-radius: 8px; transition: background-color 150ms; }
+.nd .btn:hover { background: var(--hover); }
+.nd .chip, .nd .sync, .nd .upd, .nd .kw-rel button { border-radius: 8px; }
+.nd .chip { transition: color 150ms, border-color 150ms, background-color 150ms; }
+.nd .chip[aria-pressed=true], .nd .ed-tags button[aria-pressed=true] { color: var(--hover); background: var(--tint); border-color: transparent; }
+.nd .ed textarea { border-radius: 16px; background: var(--panel); }
+.nd .kw, .nd .li-box { border-radius: 16px; }
+.nd .kpi { border-top: 1px solid var(--line); }
+.nd .story .badge { color: var(--fg); background: var(--panel); border: 1px solid var(--line); }
+.nd .story .tags span { color: var(--muted); }
+.nd .story .hd { font-family: var(--serif); font-weight: 500; font-size: 17px; line-height: 1.35; }
+.nd .story .hot { background: var(--cyan); color: var(--on); }
+.nd .story .newtag, .nd .sync-new:not(.quiet) { color: var(--on); }
+.nd .sr-row .tr-bar i { background: var(--cyan); }
+.nd .tip { box-shadow: none; }
+.nd .pd, .nd .brief button::before, .nd .specs span { color: var(--hover); }
+.nd .tabbar { background: var(--side); }
+.nd .tabbar button[aria-current], .nd .tabbar button:active { color: var(--hover); background: var(--tint); }
+.nd #themeBtn svg { width: 16px; height: 16px; }
+@media (max-width: 760px) {
+  .nd .kpi { border-left: 1px solid var(--line); }
+  .nd .story .hd { font-size: 15px; }
+  .nd h1 { font-size: 22px; }
+}
 </style>
 
 <div class="nd app" id="app">
@@ -426,7 +452,7 @@ html, body { background: var(--bg, #f6f7f9); }
           <span class="upd" id="upd" title="Stories this news update brought, and stories on the dashboard"><b class="upd-new" id="updNew">+0</b> new <span class="upd-sep">·</span> <b id="updTotal">0</b> stories</span>
         </div>
       </div>
-      <div class="sync-last" id="syncLast" role="status" aria-live="polite"><span id="syncLastText"></span> <button type="button" class="chip" id="syncRefresh">↻ Refresh now</button> <a class="chip" id="askClaude" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" title="Copies today’s headlines with a question, then opens Claude">✨ Ask Claude</a><div id="askNote" role="status"></div></div>
+      <div class="sync-last" id="syncLast" role="status" aria-live="polite"><span id="syncLastText"></span> <button type="button" class="chip" id="syncRefresh">↻ Refresh now</button> <a class="chip" id="askClaude" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" title="Copies today’s headlines with a question, then opens Claude">✨ Ask Claude</a> <button type="button" class="chip" id="themeBtn" aria-label="Switch light or dark theme" title="Light or dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></button><div id="askNote" role="status"></div></div>
     </header>
 
     <div class="kpis">
@@ -2053,22 +2079,40 @@ dash.onData(() => {
 .nd .li-box { width: min(720px, 100%); background: var(--bg); color: var(--fg); box-sizing: border-box; }
 .nd .li-box input { background: var(--panel); color: var(--fg); border-color: var(--line); }
 .nd .li-box .chip { color: var(--fg); }
-.nd .li-box .chip[aria-pressed="true"] { background: #0a66c2; border-color: #0a66c2; color: #fff; }
+.nd .li-box .chip[aria-pressed="true"] { background: var(--tint); border-color: transparent; color: var(--hover); }
 .nd .li-head { display: flex; justify-content: space-between; align-items: center; }
 .nd .li-head h3 { margin: 0; }
 .nd .li-tabs { display: flex; gap: 8px; margin: 10px 0; }
-.nd .rep-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 12px 0; }
+.nd .rep-kpis { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; } .nd .rep-kpis > * { flex: 1 1 130px; box-sizing: border-box; }
 .nd .rep-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
 .nd .rep-card b { display: block; font-size: 22px; line-height: 1.25; }
 .nd .rep-card small { color: var(--muted); }
 .nd .rep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px; }
 .nd .rep-card h4, .nd .rep-h { margin: 0 0 6px; font-size: 13px; }
 .nd .rep-h { margin: 16px 0 8px; }
-.nd .rep-bar { display: grid; grid-template-columns: 96px 1fr 26px; gap: 8px; align-items: center; font-size: 12px; }
-.nd .rep-bar i { height: 8px; border-radius: 4px; background: var(--panel-2); overflow: hidden; }
-.nd .rep-bar i span { display: block; height: 100%; background: #0a66c2; }
+.nd .rep-gauge { display: grid; justify-items: center; text-align: center; gap: 6px; line-height: 1.35; }
+.nd .rep-ring { width: 76px; height: 76px; flex: none; }
+.nd .rep-ring circle { fill: none; stroke-width: 4.5; }
+.nd .rep-ring .trk { stroke: var(--panel-2); }
+.nd .rep-ring .arc { stroke: var(--cyan); }
+.nd .rep-ring text { font: 600 9px var(--sans); fill: var(--fg); text-anchor: middle; dominant-baseline: central; }
+.nd .rep-cols { display: flex; align-items: stretch; gap: 6px; height: 150px; }
+.nd .rep-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.nd .rep-col b { display: block; font-size: 11px; line-height: 1.2; font-weight: 600; }
+.nd .rep-col i { flex: 1; width: 100%; max-width: 28px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--line-hi); }
+.nd .rep-col i span { display: block; width: 100%; background: var(--cyan); opacity: .5; border-radius: 4px 4px 0 0; }
+.nd .rep-col.strong i span { opacity: 1; }
+.nd .rep-col small { font-size: 10.5px; line-height: 1.2; white-space: pre-line; text-align: center; min-height: 2.4em; }
+.nd .rep-hint { display: block; margin-top: 4px; font-size: 11.5px; }
+.nd .rep-donut { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.nd .rep-donut .rep-ring { width: 110px; height: 110px; }
+.nd .rep-donut ul { list-style: none; margin: 0; padding: 0; flex: 1 1 140px; font-size: 12px; }
+.nd .rep-donut li { display: flex; gap: 6px; align-items: center; }
+.nd .rep-donut li i { width: 10px; height: 10px; border-radius: 3px; background: var(--cyan); flex: none; }
+.nd .rep-donut li span { flex: 1; }
+.nd .rep-donut li b { display: inline; font-size: 12px; font-weight: 500; line-height: inherit; color: var(--muted); }
 .nd .rep-post { margin-bottom: 8px; }
-.nd .rep-post a { color: #0a66c2; margin-right: 12px; }
+.nd .rep-post a { color: var(--hover); margin-right: 12px; }
 .nd .rep-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
 .nd .rep-nums label { font-size: 11px; color: var(--muted); min-width: 0; }
 .nd .li-box .rep-nums input { padding: 6px; margin: 2px 0 0; }
@@ -2095,15 +2139,49 @@ dash.onData(() => {
 
   function make(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
   function kpi(value, label) { const c = make('div', 'rep-card'); c.append(make('b', '', value), make('small', '', label)); return c; }
-  function chart(title, pairs) {
-    const c = make('div', 'rep-card'); c.appendChild(make('h4', '', title));
-    const top = Math.max(1, ...pairs.map(p => p[1]));
-    pairs.forEach(([name, n]) => {
-      const line = make('div', 'rep-bar'), track = make('i'), fill = make('span');
-      fill.style.width = (n / top * 100) + '%'; track.appendChild(fill);
-      line.append(make('div', '', name), track, make('div', '', String(n)));
-      c.appendChild(line);
+  function svg(tag, attrs) { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); return n; }
+  // a ring: each part is [share of the circle 0..1, strength 0..1]
+  function ring(parts, centre, name) {
+    const g = svg('svg', { viewBox: '0 0 42 42', class: 'rep-ring', role: 'img', 'aria-label': name + ': ' + centre });
+    g.appendChild(svg('circle', { cx: 21, cy: 21, r: 15.915, class: 'trk' }));
+    let from = 0;
+    parts.forEach(([share, strength]) => {
+      const len = Math.min(1, share) * 100;
+      if (len > 0) g.appendChild(svg('circle', { cx: 21, cy: 21, r: 15.915, class: 'arc', 'stroke-opacity': strength, 'stroke-dasharray': len + ' ' + (100 - len), 'stroke-dashoffset': 25 - from }));
+      from += len;
     });
+    const t = svg('text', { x: 21, y: 21 }); t.textContent = centre; g.appendChild(t);
+    return g;
+  }
+  function gauge(share, centre, label) { const c = make('div', 'rep-card rep-gauge'); c.append(ring([[share, 1]], centre, label), make('small', '', label)); return c; }
+  // upright columns: each item is [short label, value, highlighted, full name]
+  function chart(title, items, hint) {
+    const c = make('div', 'rep-card'); c.appendChild(make('h4', '', title));
+    const top = Math.max(1, ...items.map(p => p[1]));
+    const plot = make('div', 'rep-cols'); plot.setAttribute('role', 'list');
+    items.forEach(([label, n, strong, full]) => {
+      const col = make('div', 'rep-col' + (strong ? ' strong' : '')), track = make('i'), fill = make('span');
+      col.setAttribute('role', 'listitem'); col.title = (full || label) + ': ' + n.toLocaleString(); col.setAttribute('aria-label', col.title);
+      fill.style.height = (n / top * 100) + '%'; track.appendChild(fill);
+      col.append(make('b', '', n >= 10000 ? Math.round(n / 1000) + 'k' : n.toLocaleString()), track, make('small', '', label));
+      plot.appendChild(col);
+    });
+    if (items.length) c.appendChild(plot);
+    if (hint) c.appendChild(make('small', 'rep-hint', hint));
+    return c;
+  }
+  function donut(title, pairs) {
+    const c = make('div', 'rep-card'); c.appendChild(make('h4', '', title));
+    const total = pairs.reduce((n, p) => n + p[1], 0), shade = (i) => Math.max(.2, 1 - i * .18);
+    const wrap = make('div', 'rep-donut'), legend = make('ul');
+    wrap.appendChild(ring(pairs.map(([, n], i) => [n / (total || 1), shade(i)]), String(total), title));
+    pairs.forEach(([name, n], i) => {
+      const li = make('li'), dot = make('i'); dot.style.opacity = shade(i);
+      li.append(dot, make('span', '', name), make('b', '', n + ' · ' + Math.round(n / total * 100) + '%'));
+      legend.appendChild(li);
+    });
+    if (!total) legend.appendChild(make('li', '', 'No posts in this period yet.'));
+    wrap.appendChild(legend); c.appendChild(wrap);
     return c;
   }
 
@@ -2114,26 +2192,35 @@ dash.onData(() => {
     const views = seen.reduce((n, r) => n + r.stats.views, 0);
     const rate = views ? (seen.reduce((n, r) => n + engaged(r), 0) / views * 100).toFixed(1) + '%' : '—';
     const k = make('div', 'rep-kpis');
-    k.append(kpi(String(list.length), 'Posts in this period'), kpi(thisWeek + ' / 4', 'This week’s goal'),
-      kpi(list.length ? Math.round(list.filter(r => best(r.at)).length / list.length * 100) + '%' : '—', 'In best window (Tue–Thu, 8–10 AM)'),
-      kpi(views ? views.toLocaleString() : '—', 'Impressions you entered'), kpi(rate, 'Engagement rate'));
+    const window8 = list.length ? list.filter(r => best(r.at)).length / list.length : 0;
+    k.append(gauge(thisWeek / 4, thisWeek + '/4', 'This week’s goal'),
+      gauge(window8, list.length ? Math.round(window8 * 100) + '%' : '—', 'In best window (Tue–Thu, 8–10 AM)'),
+      gauge(views ? seen.reduce((n, r) => n + engaged(r), 0) / views * 10 : 0, rate, 'Engagement rate (full ring = 10%)'),
+      kpi(String(list.length), 'Posts in this period'), kpi(views ? views.toLocaleString() : '—', 'Impressions you entered'));
     return k;
   }
 
   function charts(list) {
     const g = make('div', 'rep-grid'), now = Math.floor(Date.now() / 1000), all = readPosted();
+    const day = (at, opts) => new Date(at).toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' });
     const weeks = [];
     for (let i = 7; i >= 0; i--) {
-      const start = weekStart(now) - i * 7;
-      const label = new Date(start * DAY * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-      weeks.push(['Week of ' + label, all.filter(r => weekStart(r.at) === start).length]);
+      const start = weekStart(now) - i * 7, label = day(start * DAY * 1000, { day: 'numeric', month: 'short' });
+      weeks.push([label.split(' ').join('\n'), all.filter(r => weekStart(r.at) === start).length, i === 0, 'Week of ' + label]);
     }
     const topics = {};
     list.forEach(r => { const t = r.topic || 'Other'; topics[t] = (topics[t] || 0) + 1; });
+    const times = ['<8', '8–10', '10–1', '1–5', '5+'];
     g.append(chart('Posts per week (last 8 weeks)', weeks),
-      chart('Day of the week', DAYS.map((d, i) => [d, list.filter(r => weekday(r.at) === i).length])),
-      chart('Time of day (UAE)', SLOTS.map(([name, from], i) => [name, list.filter(r => { const h = gulf(r.at).getUTCHours(); return h >= from && h < (SLOTS[i + 1] ? SLOTS[i + 1][1] : 24); }).length])),
-      chart('Topics', Object.entries(topics).sort((a, b) => b[1] - a[1])));
+      chart('Day of the week', DAYS.map((d, i) => [d, list.filter(r => weekday(r.at) === i).length, i >= 1 && i <= 3]), 'Darker: the best days.'),
+      chart('Time of day (UAE)', SLOTS.map(([name, from], i) => [times[i], list.filter(r => { const h = gulf(r.at).getUTCHours(); return h >= from && h < (SLOTS[i + 1] ? SLOTS[i + 1][1] : 24); }).length, from === 8, name]), 'Darker: the best time.'),
+      donut('Topics', Object.entries(topics).sort((a, b) => b[1] - a[1])));
+
+    // results per post, from the figures typed in under the history: newest ten, oldest on the left
+    [['Impressions per post', (r) => has(r, 'views') ? r.stats.views : null], ['Reactions, comments and reposts per post', (r) => ['likes', 'comments', 'reposts'].some(k => has(r, k)) ? engaged(r) : null]].forEach(([title, value]) => {
+      const items = list.filter(r => value(r) !== null).slice(0, 10).reverse().map(r => [day((r.at + GULF) * 1000, { day: 'numeric', month: 'short' }).split(' ').join('\n'), value(r), true, r.title]);
+      g.appendChild(chart(title, items, items.length ? '' : 'No figures yet. Type them under a post below and the chart appears.'));
+    });
     return g;
   }
 
@@ -2162,6 +2249,7 @@ dash.onData(() => {
         writePosted(all);
         const fresh = rows();                          // update the totals without losing the cursor
         const old = el('repBody').querySelector('.rep-kpis'); old.replaceWith(summary(fresh));
+        el('repBody').querySelector('.rep-grid').replaceWith(charts(fresh));
         el('repBest').textContent = bestLine(fresh);
       });
       label.appendChild(input); nums.appendChild(label);
@@ -2212,6 +2300,24 @@ dash.onData(() => {
   const opened = () => { if (el('liBack').hidden) return; view = el('liDisconnect').hidden ? 'settings' : 'report'; draw(); };
   new MutationObserver(opened).observe(el('liBack'), { attributes: true, attributeFilter: ['hidden'] });
   opened();
+})();
+</script>
+
+<script>
+(() => {
+  const root = document.documentElement, btn = document.getElementById('themeBtn');
+  const system = window.matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : system.matches);
+  const paint = () => {
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = isDark() ? '#262624' : '#FAF9F5'; });
+  };
+  btn.addEventListener('click', () => {
+    root.dataset.theme = isDark() ? 'light' : 'dark';
+    try { localStorage.setItem('newsdesk.theme', root.dataset.theme); } catch (e) {}
+    paint();
+  });
+  system.addEventListener('change', paint);
+  paint();
 })();
 </script>
 

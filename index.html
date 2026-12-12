@@ -656,7 +656,7 @@ document.querySelectorAll('.nd .tabbar button[data-go]').forEach(b => b.addEvent
           <a class="chip" id="picFind" href="#" target="_blank" rel="noopener noreferrer" hidden>Find official logo ↗</a>
           <button type="button" class="chip" id="picNoLogo" hidden>Remove logo</button>
         </div>
-        <div class="ed-fmt-note">AI apps often draw logos wrong: check them, or leave the logo to the app with “Add logo file”, which puts your real logo file on your picture. Use a logo only to show who the news is about.</div>
+        <div class="ed-fmt-note">AI apps often draw logos wrong: check the logo before posting. If it is wrong, “Add logo file” puts your real logo file on top. Use a logo only to show who the news is about.</div>
         <div class="ed-fmt-note" id="picNote" role="status">Copy the prompt, make the picture in one of these apps, save it, then tap “Use my picture”. It is cropped from the centre to the size above. An AI picture is an illustration, not a photo of the real product.</div>
       </details>
       <div class="ed-row">
@@ -1172,16 +1172,19 @@ let picShape = 'wide';
 function imagePrompt(r) {
   const title = String(r.title || '').replace(/\s+[-|–]\s+[^-|–]{2,40}$/, '').trim();
   const summary = String(r.summary || '').replace(/\s+/g, ' ').trim().slice(0, 280);
-  const lines = ['Create one photorealistic editorial image for a LinkedIn post about this news.', 'Headline: ' + title];
+  const names = $('#picCompanies').value.trim();
+  const lines = ['Create one photorealistic editorial image for a LinkedIn post about this news.'];
+  // the logo comes first: image tools follow the opening lines best
+  lines.push(names
+    ? 'REQUIRED: the image MUST show the official ' + names + ' logo, clearly visible and readable.'
+    : 'REQUIRED: if the headline names a company, the image MUST show that company\u2019s official logo, clearly visible and readable.');
+  lines.push('Headline: ' + title);
   if (summary && !summary.startsWith(title.slice(0, 40))) lines.push('Background: ' + summary);
   lines.push('Show: the subject of the headline, for example ' + (SCENE[r.topic] || 'a realistic scene from the industry concerned') + '.',
-    'Format: ' + SHAPES[picShape].say + '. Keep the main subject in the centre with space around it so the edges can be cropped.',
-    'Style: realistic photo, natural light, sharp detail, professional engineering magazine look.');
-  const names = $('#picCompanies').value.trim();
-  if (names) lines.push('Company logo: this news is about ' + names + '. Search the web for the current official logo (company website or press kit) and use exactly that logo: same shape, colours and spelling. Place it small and clear, in one corner or on the equipment where it looks natural.',
-    'If you cannot reproduce the official logo exactly, do not invent one: leave the top-left corner plain so I can add it myself.',
-    'Do not include any other text, other logos, watermarks or recognisable real people.');
-  else lines.push('Do not include any text, letters, numbers, logos, brand names, watermarks or recognisable real people.');
+    'Logo: search the web for the current official logo (company website or press kit) and reproduce it exactly: same symbol, letters, colours and proportions. Put it on the product, equipment, building or uniform where the company would really place it, facing the viewer, not hidden, distorted or cropped.',
+    'Format: ' + SHAPES[picShape].say + '. Keep the main subject and the logo in the centre with space around them so the edges can be cropped.',
+    'Style: realistic photo, natural light, sharp detail, professional engineering magazine look.',
+    'Do not add any other text, other companies\u2019 logos, watermarks or recognisable real people.');
   return lines.join('\n');
 }
 const pictureFor = (r) => ownPics.has(r.link) ? ownPics.get(r.link).url : (r.img && !/^data:/.test(r.img) ? r.img : '');

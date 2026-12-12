@@ -219,7 +219,8 @@ html, body { background: var(--bg, #f6f7f9); }
 .nd .pic-box textarea { width: 100%; box-sizing: border-box; font: inherit; color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 12px; line-height: 1.45; margin: 6px 0; }
 .nd .pic-sizes { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .nd .pic-box a.chip { text-decoration: none; }
-.nd #picRemove[hidden], .nd #lpImg[hidden] { display: none; }
+.nd #picRemove[hidden], .nd #lpImg[hidden], .nd #picFind[hidden], .nd #picNoLogo[hidden] { display: none; }
+.nd #picCompanies { flex: 1; min-width: 0; font: 13px var(--sans); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
 .nd .pic-box label.chip { cursor: pointer; }
 .nd .lp-note { color: #e8eaee; font-size: 12px; line-height: 1.45; }
 .nd .ed { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
@@ -612,6 +613,10 @@ document.querySelectorAll('.nd .tabbar button[data-go]').forEach(b => b.addEvent
             <button type="button" class="chip" data-shape="tall" aria-pressed="false">Portrait 1080×1350</button>
           </span>
         </div>
+        <div class="ed-row">
+          <label class="ed-lab" for="picCompanies">Company</label>
+          <input id="picCompanies" type="text" maxlength="120" placeholder="Company names for the logo (optional)">
+        </div>
         <textarea id="picPrompt" rows="6" aria-label="Image prompt" spellcheck="false"></textarea>
         <div class="ed-row">
           <button type="button" class="chip" id="picCopy">Copy prompt</button>
@@ -622,7 +627,11 @@ document.querySelectorAll('.nd .tabbar button[data-go]').forEach(b => b.addEvent
         <div class="ed-row">
           <label class="chip pic-use">＋ Use my picture<input id="picFile" type="file" accept="image/*" hidden></label>
           <button type="button" class="chip" id="picRemove" hidden>Remove my picture</button>
+          <label class="chip pic-use">＋ Add logo file<input id="picLogo" type="file" accept="image/*" hidden></label>
+          <a class="chip" id="picFind" href="#" target="_blank" rel="noopener noreferrer" hidden>Find official logo ↗</a>
+          <button type="button" class="chip" id="picNoLogo" hidden>Remove logo</button>
         </div>
+        <div class="ed-fmt-note">AI apps often draw logos wrong: check them, or leave the logo to the app with “Add logo file”, which puts your real logo file on your picture. Use a logo only to show who the news is about.</div>
         <div class="ed-fmt-note" id="picNote" role="status">Copy the prompt, make the picture in one of these apps, save it, then tap “Use my picture”. It is cropped from the centre to the size above. An AI picture is an illustration, not a photo of the real product.</div>
       </details>
       <div class="ed-row">
@@ -1120,6 +1129,19 @@ const SCENE = {
   'UAE AI': 'technology at work in a modern United Arab Emirates setting',
   UAE: 'a modern United Arab Emirates setting related to the story',
 };
+const COMPANY_NAMES = ['NVIDIA', 'Siemens', 'ABB', 'Emerson', 'Rosemount', 'Yokogawa', 'Honeywell', 'Rockwell Automation', 'Schneider Electric',
+  'Endress+Hauser', 'KROHNE', 'WIKA', 'VEGA', 'Fluke', 'Omron', 'Mitsubishi Electric', 'Beckhoff', 'Pepperl+Fuchs', 'Pfannenberg', 'AVEVA', 'AspenTech',
+  'OpenAI', 'Anthropic', 'Google', 'Microsoft', 'Meta', 'Apple', 'Amazon', 'AWS', 'IBM', 'Oracle', 'Qualcomm', 'Huawei', 'Mistral', 'Hugging Face',
+  'DeepSeek', 'Intel', 'AMD', 'Samsung', 'TSMC', 'Tesla', 'SpaceX', 'Boston Dynamics', 'FANUC', 'KUKA', 'Airbus', 'Boeing', 'Aramco', 'ADNOC', 'Shell',
+  'ExxonMobil', 'SLB', 'Baker Hughes', 'Halliburton', 'TotalEnergies', 'Masdar', 'DEWA', 'G42', 'TGS'];
+function companiesIn(r) {
+  const raw = String(r.title || ''), title = raw.replace(/\s+[-|–]\s+[^-|–]{2,40}$/, ''), source = raw.slice(title.length).replace(/^\s+[-|–]\s+/, '');
+  let summary = String(r.summary || '');       // Google News puts the publisher's name at the end too
+  if (source) summary = summary.split(source).join(' ');
+  const text = title + ' ' + summary;
+  return COMPANY_NAMES.filter(n => new RegExp('(^|[^A-Za-z0-9])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^A-Za-z0-9])').test(text)).slice(0, 3);
+}
+const logos = new Map();              // your logo files, by story link
 const ownPics = new Map();            // your pictures, by story link, kept while the app is open
 let picShape = 'wide';
 function imagePrompt(r) {
@@ -1129,8 +1151,12 @@ function imagePrompt(r) {
   if (summary && !summary.startsWith(title.slice(0, 40))) lines.push('Background: ' + summary);
   lines.push('Show: the subject of the headline, for example ' + (SCENE[r.topic] || 'a realistic scene from the industry concerned') + '.',
     'Format: ' + SHAPES[picShape].say + '. Keep the main subject in the centre with space around it so the edges can be cropped.',
-    'Style: realistic photo, natural light, sharp detail, professional engineering magazine look.',
-    'Do not include any text, letters, numbers, logos, brand names, watermarks or recognisable real people.');
+    'Style: realistic photo, natural light, sharp detail, professional engineering magazine look.');
+  const names = $('#picCompanies').value.trim();
+  if (names) lines.push('Company logo: this news is about ' + names + '. Search the web for the current official logo (company website or press kit) and use exactly that logo: same shape, colours and spelling. Place it small and clear, in one corner or on the equipment where it looks natural.',
+    'If you cannot reproduce the official logo exactly, do not invent one: leave the top-left corner plain so I can add it myself.',
+    'Do not include any other text, other logos, watermarks or recognisable real people.');
+  else lines.push('Do not include any text, letters, numbers, logos, brand names, watermarks or recognisable real people.');
   return lines.join('\n');
 }
 const pictureFor = (r) => ownPics.has(r.link) ? ownPics.get(r.link).url : (r.img && !/^data:/.test(r.img) ? r.img : '');
@@ -1152,16 +1178,24 @@ function showMedia(r) {
   link.hidden = !file;
   if (file) { link.href = file; link.setAttribute('download', (r.title || 'news').replace(/[^A-Za-z0-9]+/g, '-').slice(0, 60) + '.jpg'); }
   $('#picRemove').hidden = !own;
+  $('#picNoLogo').hidden = !logos.has(r.link);
 }
-function cropPicture(img, shape) {
+function cropPicture(img, shape, logo) {
   const { w, h } = SHAPES[shape], c = document.createElement('canvas'); c.width = w; c.height = h;
   const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), sw = w / k, sh = h / k, ctx = c.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
   ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, w, h);
+  if (logo) {                                          // top-left, on a white plate so it reads on any photo
+    const lw = logo.naturalWidth || 300, lh = logo.naturalHeight || 150;
+    const f = Math.min(w * .24 / lw, h * .13 / lh), dw = lw * f, dh = lh * f, m = Math.round(w * .025), pad = Math.round(w * .014);
+    ctx.fillStyle = 'rgba(255,255,255,.94)';
+    ctx.fillRect(m, m, dw + pad * 2, dh + pad * 2);
+    ctx.drawImage(logo, m + pad, m + pad, dw, dh);
+  }
   return new Promise((done, fail) => c.toBlob(b => b ? done(b) : fail(new Error('crop')), 'image/jpeg', .9));
 }
 async function applyPicture(r, img) {
-  const url = URL.createObjectURL(await cropPicture(img, picShape)), old = ownPics.get(r.link);
+  const url = URL.createObjectURL(await cropPicture(img, picShape, logos.get(r.link))), old = ownPics.get(r.link);
   if (old) URL.revokeObjectURL(old.url);
   ownPics.set(r.link, { url, img, shape: picShape });
   if (previewRow && previewRow.link === r.link) showMedia(r);
@@ -1172,8 +1206,15 @@ function setupPicture(r) {
   $('#picSummary').textContent = card ? 'No photo for this story: make one with AI' : 'Use a different picture';
   if (ownPics.has(r.link)) picShape = ownPics.get(r.link).shape;
   document.querySelectorAll('#picSizes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.shape === picShape)));
+  $('#picCompanies').value = companiesIn(r).join(', ');
+  refreshPrompt(r);
+}
+function refreshPrompt(r) {
   $('#picPrompt').value = imagePrompt(r);
   $('#picCopy').textContent = 'Copy prompt';
+  const names = $('#picCompanies').value.trim(), find = $('#picFind');
+  find.hidden = !names;
+  if (names) find.href = 'https://www.google.com/search?q=' + encodeURIComponent(names.split(',')[0].trim() + ' official logo press kit');
 }
 function copyPrompt() {
   const box = $('#picPrompt'), done = () => { $('#picCopy').textContent = 'Prompt copied'; };
@@ -1186,8 +1227,7 @@ document.querySelectorAll('#picSizes button').forEach(b => b.addEventListener('c
   picShape = b.dataset.shape;
   document.querySelectorAll('#picSizes button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
   if (!previewRow) return;
-  $('#picPrompt').value = imagePrompt(previewRow);
-  $('#picCopy').textContent = 'Copy prompt';
+  refreshPrompt(previewRow);
   const own = ownPics.get(previewRow.link);
   if (own) applyPicture(previewRow, own.img).catch(() => {});
 }));
@@ -1201,6 +1241,26 @@ $('#picFile').addEventListener('change', (e) => {
   img.onerror = bad;
   img.src = url;
 });
+$('#picCompanies').addEventListener('input', () => { if (previewRow) refreshPrompt(previewRow); });
+function redraw(r) {
+  const own = ownPics.get(r.link);
+  if (own) applyPicture(r, own.img).catch(() => {});
+  else showMedia(r);
+}
+$('#picLogo').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0], r = previewRow;
+  e.target.value = '';
+  if (!f || !r) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    logos.set(r.link, img);
+    if (!ownPics.has(r.link)) $('#lpNote').textContent = 'Logo ready. It will be put on the picture you add with “Use my picture”.';
+    redraw(r);
+  };
+  img.onerror = () => { $('#lpNote').textContent = 'That file could not be read as a picture.'; };
+  img.src = url;
+});
+$('#picNoLogo').addEventListener('click', () => { const r = previewRow; if (!r) return; logos.delete(r.link); redraw(r); });
 $('#picRemove').addEventListener('click', () => {
   const r = previewRow, own = r && ownPics.get(r.link);
   if (!own) return;
